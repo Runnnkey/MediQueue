@@ -13,6 +13,8 @@ public abstract class Pasien implements AturanAntrean, NotifikasiPasien {
     private int penaltiNomor;
     private String waktuIzinMulai;
     private int batasToleransiMenit;
+    private int durasiMenitPerPasien;
+    private int penaltiTetapTerlambat;
     private String dokterNama;
     private String dokterJamMulai;
     private String dokterJamSelesai;
@@ -21,6 +23,7 @@ public abstract class Pasien implements AturanAntrean, NotifikasiPasien {
                   String jenisPasien, String waktuDaftar, String status,
                   String estimasiJamPanggil, int sisaWaktuDetik, int penaltiNomor,
                   String waktuIzinMulai, int batasToleransiMenit,
+                  int durasiMenitPerPasien, int penaltiTetapTerlambat,
                   String dokterNama, String dokterJamMulai, String dokterJamSelesai) {
         this.idAntrean = idAntrean;
         this.nama = nama;
@@ -34,12 +37,14 @@ public abstract class Pasien implements AturanAntrean, NotifikasiPasien {
         this.penaltiNomor = penaltiNomor;
         this.waktuIzinMulai = waktuIzinMulai;
         this.batasToleransiMenit = batasToleransiMenit;
+        this.durasiMenitPerPasien = durasiMenitPerPasien;
+        this.penaltiTetapTerlambat = penaltiTetapTerlambat;
         this.dokterNama = dokterNama;
         this.dokterJamMulai = dokterJamMulai;
         this.dokterJamSelesai = dokterJamSelesai;
     }
 
-    // Getter & Setter (Encapsulation)
+    // --- Getter & Setter ---
     public String getIdAntrean() { return idAntrean; }
     public void setIdAntrean(String idAntrean) { this.idAntrean = idAntrean; }
 
@@ -75,6 +80,12 @@ public abstract class Pasien implements AturanAntrean, NotifikasiPasien {
 
     public int getBatasToleransiMenit() { return batasToleransiMenit; }
     public void setBatasToleransiMenit(int batasToleransiMenit) { this.batasToleransiMenit = batasToleransiMenit; }
+
+    public int getDurasiMenitPerPasien() { return durasiMenitPerPasien; }
+    public void setDurasiMenitPerPasien(int durasiMenitPerPasien) { this.durasiMenitPerPasien = durasiMenitPerPasien; }
+
+    public int getPenaltiTetapTerlambat() { return penaltiTetapTerlambat; }
+    public void setPenaltiTetapTerlambat(int penaltiTetapTerlambat) { this.penaltiTetapTerlambat = penaltiTetapTerlambat; }
 
     public String getDokterNama() { return dokterNama; }
     public void setDokterNama(String dokterNama) { this.dokterNama = dokterNama; }
