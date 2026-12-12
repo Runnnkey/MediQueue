@@ -14,7 +14,7 @@ import MediQueue.model.PasienReguler;
 public class PasienDAO {
 
     public void tambahPasien(Pasien p) throws SQLException {
-        String sql = "INSERT INTO pasien_antrean (id_antrean, nama, nik, nomor_antrean, jenis_pasien, " +
+        String sql = "INSERT INTO pasien_antrian (id_antrean, nama, nik, nomor_antrean, jenis_pasien, " +
                      "waktu_daftar, status, estimasi_jam_panggil, sisa_menit, penalti_nomor, " +
                      "waktu_izin_mulai, batas_toleransi_menit, durasi_menit_per_pasien, " +
                      "penalti_tetap_terlambat, dokter_nama, dokter_jam_mulai, dokter_jam_selesai) " +
@@ -44,7 +44,7 @@ public class PasienDAO {
 
     public List<Pasien> getAllPasien() throws SQLException {
         List<Pasien> list = new ArrayList<>();
-        String sql = "SELECT * FROM pasien_antrean";
+        String sql = "SELECT * FROM pasien_antrian";
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -111,7 +111,7 @@ public class PasienDAO {
     }
 
     public void updateStatusPasien(String idAntrean, String statusBaru, int penalti, String izinMulai) throws SQLException {
-        String sql = "UPDATE pasien_antrean SET status=?, penalti_nomor=?, waktu_izin_mulai=? WHERE id_antrean=?";
+        String sql = "UPDATE pasien_antrian SET status=?, penalti_nomor=?, waktu_izin_mulai=? WHERE id_antrean=?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, statusBaru);
@@ -124,7 +124,7 @@ public class PasienDAO {
 
     public void updatePengaturanAntrean(String idAntrean, int batasToleransiMenit,
                                         int durasiMenitPerPasien, int penaltiTetapTerlambat) throws SQLException {
-        String sql = "UPDATE pasien_antrean SET batas_toleransi_menit=?, durasi_menit_per_pasien=?, " +
+        String sql = "UPDATE pasien_antrian SET batas_toleransi_menit=?, durasi_menit_per_pasien=?, " +
                      "penalti_tetap_terlambat=? WHERE id_antrean=?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -137,7 +137,7 @@ public class PasienDAO {
     }
 
     public void updateEstimasi(String idAntrean, String estimasi, int sisaMenit) throws SQLException {
-        String sql = "UPDATE pasien_antrean SET estimasi_jam_panggil=?, sisa_menit=? WHERE id_antrean=?";
+        String sql = "UPDATE pasien_antrian SET estimasi_jam_panggil=?, sisa_menit=? WHERE id_antrean=?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, estimasi);
@@ -148,7 +148,7 @@ public class PasienDAO {
     }
 
     public void hapusPasien(String idAntrean) throws SQLException {
-        String sql = "DELETE FROM pasien_antrean WHERE id_antrean=?";
+        String sql = "DELETE FROM pasien_antrian WHERE id_antrean=?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, idAntrean);

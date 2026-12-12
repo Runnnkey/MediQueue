@@ -1,6 +1,8 @@
 package MediQueue.view;
 
 import java.awt.CardLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.*;
 
 import MediQueue.dao.PasienDAO;
@@ -35,9 +37,21 @@ public class MainFrame extends JFrame {
         setTitle("MediQueue");
         setSize(1050, 560);
         setResizable(false);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        // Tutup lewat listener supaya thread monitor dihentikan lebih dulu.
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         setLocationRelativeTo(null);
         add(panelUtama);
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (monitorThread != null) {
+                    monitorThread.hentikanThread();
+                }
+                dispose();
+                System.exit(0);
+            }
+        });
 
         halamanRs.muatDataTabel();
         monitorThread = new AntreanMonitorThread(pasienDAO, this::tampilkanNotifikasi, this::muatDataTabel);
