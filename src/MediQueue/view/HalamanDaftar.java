@@ -1,6 +1,13 @@
-package antreanrs;
+package MediQueue.view;
 
 import javax.swing.*;
+
+import MediQueue.model.Pasien;
+import MediQueue.model.PasienBPJS;
+import MediQueue.model.PasienPrioritas;
+import MediQueue.model.PasienReguler;
+import MediQueue.service.PerhitunganAntrean;
+
 import java.awt.*;
 import java.sql.SQLException;
 import java.time.LocalTime;

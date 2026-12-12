@@ -1,13 +1,13 @@
-package antreanrs;
+package MediQueue.model;
 
-public class PasienReguler extends Pasien {
-    public PasienReguler(String idAntrean, String nama, String nik, String nomorAntrean,
-                         String waktuDaftar, String status, String estimasiJamPanggil,
-                         int sisaWaktuDetik, int penaltiNomor, String waktuIzinMulai,
-                         int batasToleransiMenit, int durasiMenitPerPasien,
-                         int penaltiTetapTerlambat, String dokterNama,
-                         String dokterJamMulai, String dokterJamSelesai) {
-        super(idAntrean, nama, nik, nomorAntrean, "Pasien Reguler", waktuDaftar, status,
+public class PasienPrioritas extends Pasien {
+    public PasienPrioritas(String idAntrean, String nama, String nik, String nomorAntrean,
+                           String waktuDaftar, String status, String estimasiJamPanggil,
+                           int sisaWaktuDetik, int penaltiNomor, String waktuIzinMulai,
+                           int batasToleransiMenit, int durasiMenitPerPasien,
+                           int penaltiTetapTerlambat, String dokterNama,
+                           String dokterJamMulai, String dokterJamSelesai) {
+        super(idAntrean, nama, nik, nomorAntrean, "Pasien Prioritas", waktuDaftar, status,
               estimasiJamPanggil, sisaWaktuDetik, penaltiNomor, waktuIzinMulai,
               batasToleransiMenit, durasiMenitPerPasien, penaltiTetapTerlambat,
               dokterNama, dokterJamMulai, dokterJamSelesai);
@@ -17,7 +17,9 @@ public class PasienReguler extends Pasien {
         if (menitTerlambat <= 0) {
             return getPenaltiNomor();
         }
-        return getPenaltiNomor() + Math.max(0, getPenaltiTetapTerlambat());
+        int penaltiDasar = Math.max(0, getPenaltiTetapTerlambat());
+        int penaltiPrioritas = penaltiDasar == 0 ? 0 : Math.max(1, penaltiDasar / 2);
+        return getPenaltiNomor() + penaltiPrioritas;
     }
 
     @Override
@@ -39,8 +41,8 @@ public class PasienReguler extends Pasien {
     @Override
     public String buatPesanPeringatan(int sisaMenit, String dokterJamSelesai) {
         String infoPenalti = getPenaltiNomor() > 0 ? " | Penalti: +" + getPenaltiNomor() : "";
-        return "[REGULER] " + getNama() + " (" + getNomorAntrean() + ") - estimasi panggil "
+        return "[PRIORITAS] " + getNama() + " (" + getNomorAntrean() + ") - estimasi panggil "
                + sisaMenit + " menit lagi (toleransi " + getBatasToleransiMenit()
-               + " mnt, dokter s.d. " + dokterJamSelesai + ")" + infoPenalti;
+               + " mnt, batas praktik " + dokterJamSelesai + ")" + infoPenalti;
     }
 }

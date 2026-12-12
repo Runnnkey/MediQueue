@@ -1,8 +1,11 @@
-package antreanrs;
+package MediQueue.thread;
 
 import java.sql.SQLException;
 import java.util.List;
 import java.util.function.Consumer;
+
+import MediQueue.dao.PasienDAO;
+import MediQueue.model.Pasien;
 
 public class AntreanMonitorThread extends Thread {
     private volatile boolean aktif = true;

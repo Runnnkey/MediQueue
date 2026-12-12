@@ -1,7 +1,10 @@
-package antreanrs;
+package MediQueue.view;
 
 import java.awt.CardLayout;
 import javax.swing.*;
+
+import MediQueue.dao.PasienDAO;
+import MediQueue.thread.AntreanMonitorThread;
 
 public class MainFrame extends JFrame {
 

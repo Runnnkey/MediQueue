@@ -1,4 +1,4 @@
-package antreanrs;
+package MediQueue.view;
 
 import java.awt.Color;
 import java.awt.Font;

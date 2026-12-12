@@ -1,9 +1,15 @@
-package antreanrs;
+package MediQueue.dao;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+
+import MediQueue.database.DatabaseConnection;
+import MediQueue.model.Pasien;
+import MediQueue.model.PasienBPJS;
+import MediQueue.model.PasienPrioritas;
+import MediQueue.model.PasienReguler;
 
 public class PasienDAO {
 

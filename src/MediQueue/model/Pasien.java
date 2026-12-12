@@ -1,4 +1,7 @@
-package antreanrs;
+package MediQueue.model;
+
+import MediQueue.interfaces.AturanAntrean;
+import MediQueue.interfaces.NotifikasiPasien;
 
 public abstract class Pasien implements AturanAntrean, NotifikasiPasien {
     private String idAntrean;

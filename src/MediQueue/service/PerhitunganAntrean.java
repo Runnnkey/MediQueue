@@ -1,8 +1,10 @@
-package antreanrs;
+package MediQueue.service;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+
+import MediQueue.model.Pasien;
 
 public class PerhitunganAntrean {
 
