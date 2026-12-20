@@ -10,9 +10,11 @@ import MediQueue.service.PerhitunganAntrean;
 import java.awt.*;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 public class HalamanRs extends JPanel {
 
@@ -21,6 +23,10 @@ public class HalamanRs extends JPanel {
     private GridLayout layoutBawah;
     private FlowLayout layoutTombol;
 
+    private JPanel panelHeader;
+    private JPanel panelJam;
+    private JPanel panelJamWrapper;
+    private JPanel panelPenyeimbang;
     private JPanel panelAtas;
     private JPanel panelBawah;
     private JPanel panelTombol;
@@ -30,6 +36,8 @@ public class HalamanRs extends JPanel {
 
     private JLabel labelLogo;
     private JLabel labelJudul;
+    private JLabel labelJam;
+    private JLabel labelTanggal;
     private JLabel labelNotifikasi;
 
     private DefaultTableModel tableModel;
@@ -45,6 +53,9 @@ public class HalamanRs extends JPanel {
     private JButton tombolHapus;
 
     private DateTimeFormatter formatJam;
+    private DateTimeFormatter formatJamLayar;
+    private DateTimeFormatter formatTanggal;
+    private Timer timerJam;
     private List<Pasien> daftarPasien;
 
     private MainFrame frame;
@@ -57,6 +68,10 @@ public class HalamanRs extends JPanel {
         layoutBawah = new GridLayout(2, 1, 0, 4);
         layoutTombol = new FlowLayout(FlowLayout.CENTER, 8, 8);
 
+        panelHeader = new JPanel();
+        panelJam = new JPanel();
+        panelJamWrapper = new JPanel();
+        panelPenyeimbang = new JPanel();
         panelAtas = new JPanel();
         panelBawah = new JPanel();
         panelTombol = new JPanel();
@@ -66,6 +81,8 @@ public class HalamanRs extends JPanel {
 
         labelLogo = new JLabel(iconLogo);
         labelJudul = new JLabel("Daftar Antrean Pasien", SwingConstants.CENTER);
+        labelJam = new JLabel("", SwingConstants.RIGHT);
+        labelTanggal = new JLabel("", SwingConstants.RIGHT);
         labelNotifikasi = new JLabel("Sistem siap memantau antrean dan estimasi jam panggil.", SwingConstants.CENTER);
 
         String[] kolom = {
@@ -85,10 +102,16 @@ public class HalamanRs extends JPanel {
         tombolHapus = new JButton("Hapus");
 
         formatJam = DateTimeFormatter.ofPattern("HH:mm:ss");
+        formatJamLayar = DateTimeFormatter.ofPattern("HH:mm:ss");
+        formatTanggal = DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.forLanguageTag("id-ID"));
 
         // atur tampilan
         setBackground(Theme.PUTIH);
         setBorder(BorderFactory.createLineBorder(Theme.PUTIH, 8));
+        panelHeader.setBackground(Theme.PUTIH);
+        panelJam.setBackground(Theme.PUTIH);
+        panelJamWrapper.setBackground(Theme.PUTIH);
+        panelPenyeimbang.setBackground(Theme.PUTIH);
         panelAtas.setBackground(Theme.PUTIH);
         panelBawah.setBackground(Theme.PUTIH);
         panelTombol.setBackground(Theme.PUTIH);
@@ -96,6 +119,11 @@ public class HalamanRs extends JPanel {
         labelLogo.setHorizontalAlignment(SwingConstants.CENTER);
         labelJudul.setFont(Theme.JUDUL);
         labelJudul.setForeground(Theme.BIRU);
+
+        labelJam.setFont(new Font("Arial", Font.BOLD, 18));
+        labelJam.setForeground(Theme.BIRU);
+        labelTanggal.setFont(Theme.NORMAL);
+        labelTanggal.setForeground(Theme.HITAM);
 
         labelNotifikasi.setOpaque(true);
         labelNotifikasi.setFont(Theme.NORMAL);
@@ -170,6 +198,21 @@ public class HalamanRs extends JPanel {
         panelTombol.add(tombolTerlewat);
         panelTombol.add(tombolHapus);
 
+        // susun header: judul di tengah, jam di pojok kanan atas
+        panelJam.setLayout(new GridLayout(2, 1, 0, 0));
+        panelJam.add(labelJam);
+        panelJam.add(labelTanggal);
+
+        panelJamWrapper.setLayout(new BorderLayout());
+        panelJamWrapper.setPreferredSize(new Dimension(200, 10));
+        panelJamWrapper.add(panelJam, BorderLayout.NORTH);
+        panelPenyeimbang.setPreferredSize(new Dimension(200, 10));
+
+        panelHeader.setLayout(new BorderLayout());
+        panelHeader.add(panelPenyeimbang, BorderLayout.WEST);
+        panelHeader.add(panelAtas, BorderLayout.CENTER);
+        panelHeader.add(panelJamWrapper, BorderLayout.EAST);
+
         // susun panel bawah
         panelBawah.setLayout(layoutBawah);
         panelBawah.add(panelTombol);
@@ -177,9 +220,20 @@ public class HalamanRs extends JPanel {
 
         // susun halaman
         setLayout(layoutUtama);
-        add(panelAtas, BorderLayout.NORTH);
+        add(panelHeader, BorderLayout.NORTH);
         add(scrollTabel, BorderLayout.CENTER);
         add(panelBawah, BorderLayout.SOUTH);
+
+        // jam berjalan, diperbarui tiap 1 detik
+        perbaruiJam();
+        timerJam = new Timer(1000, e -> perbaruiJam());
+        timerJam.start();
+    }
+
+    private void perbaruiJam() {
+        LocalDateTime sekarang = LocalDateTime.now();
+        labelJam.setText(sekarang.format(formatJamLayar));
+        labelTanggal.setText(sekarang.format(formatTanggal));
     }
 
     // READ: ambil data dari database lalu tampilkan di tabel
