@@ -217,24 +217,38 @@ public class HalamanDaftar extends JPanel {
             String id = buatKode(semua, "P");
             String waktuDaftar = LocalTime.now().format(formatJam);
             Pasien baru;
-            // batas toleransi 30 menit, durasi 10 menit/pasien, penalti terlambat 2 nomor
+            // toleransi 2 menit, durasi 2 menit/pasien, penalti terlambat 2 nomor
+            int toleransi = 2;
+            int durasi = 2;
+            int penaltiTetap = 2;
             if (jenis.equals("Pasien BPJS")) {
                 baru = new PasienBPJS(id, nama, nik, buatKode(semua, "BPJS"), waktuDaftar, "MENUNGGU",
-                        waktuDaftar, 0, 0, null, 30, 10, 2, dokter, jamMulai, jamSelesai);
+                        waktuDaftar, 0, 0, null, toleransi, durasi, penaltiTetap, dokter, jamMulai, jamSelesai);
             } else if (jenis.equals("Pasien Prioritas")) {
                 baru = new PasienPrioritas(id, nama, nik, buatKode(semua, "PRIO"), waktuDaftar, "MENUNGGU",
-                        waktuDaftar, 0, 0, null, 30, 10, 2, dokter, jamMulai, jamSelesai);
+                        waktuDaftar, 0, 0, null, toleransi, durasi, penaltiTetap, dokter, jamMulai, jamSelesai);
             } else {
                 baru = new PasienReguler(id, nama, nik, buatKode(semua, "REG"), waktuDaftar, "MENUNGGU",
-                        waktuDaftar, 0, 0, null, 30, 10, 2, dokter, jamMulai, jamSelesai);
+                        waktuDaftar, 0, 0, null, toleransi, durasi, penaltiTetap, dokter, jamMulai, jamSelesai);
             }
 
             PerhitunganAntrean.hitungEstimasi(baru, semua);
             frame.getPasienDAO().tambahPasien(baru);
 
+            String infoEstimasi = "Estimasi dipanggil pukul " + baru.getEstimasiJamPanggil();
+            try {
+                LocalTime jamEstimasi = LocalTime.parse(baru.getEstimasiJamPanggil());
+                if (!jamEstimasi.isBefore(dokterDipilih.getJamSelesai())) {
+                    infoEstimasi += "\nCatatan: estimasi melewati jam selesai praktik dokter ("
+                            + dokterDipilih.getJamSelesai().format(DateTimeFormatter.ofPattern("HH:mm")) + ").";
+                }
+            } catch (Exception e) {
+                // abaikan
+            }
+
             JOptionPane.showMessageDialog(this,
                     "Pasien berhasil didaftarkan.\nNomor antrean: " + baru.getNomorAntrean()
-                    + "\nEstimasi dipanggil pukul " + baru.getEstimasiJamPanggil(),
+                    + "\n" + infoEstimasi,
                     "MediQueue", JOptionPane.PLAIN_MESSAGE, iconSukses);
             frame.bukaAntrean();
         } catch (SQLException e) {

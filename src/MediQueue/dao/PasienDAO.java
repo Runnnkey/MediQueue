@@ -110,14 +110,16 @@ public class PasienDAO {
         return 5;
     }
 
-    public void updateStatusPasien(String idAntrean, String statusBaru, int penalti, String izinMulai) throws SQLException {
-        String sql = "UPDATE pasien_antrian SET status=?, penalti_nomor=?, waktu_izin_mulai=? WHERE id_antrean=?";
+    public void updateStatusPasien(String idAntrean, String statusBaru, int penalti,
+                                   String izinMulai, int sisaMenit) throws SQLException {
+        String sql = "UPDATE pasien_antrian SET status=?, penalti_nomor=?, waktu_izin_mulai=?, sisa_menit=? WHERE id_antrean=?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, statusBaru);
             ps.setInt(2, penalti);
             ps.setString(3, izinMulai);
-            ps.setString(4, idAntrean);
+            ps.setInt(4, sisaMenit);
+            ps.setString(5, idAntrean);
             ps.executeUpdate();
         }
     }

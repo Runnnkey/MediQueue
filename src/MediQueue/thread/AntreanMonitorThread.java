@@ -1,10 +1,10 @@
 package MediQueue.thread;
 
 import java.sql.SQLException;
-import java.util.HashMap;
+import java.time.Duration;
+import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -15,27 +15,23 @@ import MediQueue.model.Pasien;
  * Thread latar belakang yang memantau antrean secara berkala.
  *
  * Tugasnya:
- * 1. Setiap 5 detik mengambil data antrean terbaru dari database.
- * 2. Menghitung mundur sisa waktu pasien yang berstatus "PULANG SEBENTAR".
- * 3. Memberi peringatan satu kali saat sisa waktu tinggal <= 10 menit.
- * 4. Menandai pasien menjadi "TERLEWAT" jika batas toleransinya habis.
+ * 1. Setiap 2 detik mengambil data antrean terbaru dari database.
+ * 2. Menghitung sisa toleransi pasien "PULANG SEBENTAR" dari
+ *    waktu_izin_mulai + batas_toleransi_menit (bukan dari sisa_menit estimasi).
+ * 3. Memberi peringatan satu kali saat sisa waktu tinggal <= 1 menit.
+ * 4. Menandai pasien menjadi "TERLEWAT" dan sisa_menit = 0 jika toleransi habis.
  * 5. Meminta UI (lewat callback) untuk memperbarui tabel.
  *
- * Catatan desain:
- * - Sisa waktu disimpan dalam satuan DETIK di memori agar tidak ada pembulatan
- *   yang membuat hitung mundur meleset (bug lama: turun 1 menit tiap 5 detik).
- * - Database tetap menyimpan menit (kolom sisa_menit) memakai pembulatan ke atas,
- *   jadi angka di tabel baru turun setelah benar-benar lewat satu menit.
- * - UI tidak boleh diubah langsung dari thread ini; callback onPeringatan dan
- *   onRefreshUI sudah membungkus perubahannya dengan SwingUtilities.invokeLater.
+ * Catatan: perhitungan berbasis waktu absolut (waktu_izin_mulai), jadi aman
+ * walau aplikasi ditutup/dibuka ulang dan tidak butuh state di memori.
  */
 public class AntreanMonitorThread extends Thread {
 
     /** Interval pemeriksaan berkala (milidetik). */
-    private static final int INTERVAL_MS = 5000;
+    private static final int INTERVAL_MS = 2000;
 
-    /** Peringatan muncul saat sisa waktu <= 10 menit. */
-    private static final int AMBANG_PERINGATAN_MENIT = 10;
+    /** Peringatan muncul saat sisa waktu <= 1 menit. */
+    private static final int AMBANG_PERINGATAN_MENIT = 1;
 
     /** Jeda tambahan agar tidak spam error saat database bermasalah. */
     private static final int JEDA_SETELAH_ERROR_MS = 15000;
@@ -47,15 +43,8 @@ public class AntreanMonitorThread extends Thread {
     private final Consumer<String> onPeringatan;
     private final Runnable onRefreshUI;
 
-    /** Sisa waktu tiap pasien dalam detik; kunci = id antrean. */
-    private final Map<String, Integer> sisaDetikPerPasien = new HashMap<>();
-
-    /** Pasien yang sudah pernah diberi peringatan (agar tidak berulang tiap 5 detik). */
+    /** Pasien yang sudah pernah diberi peringatan (agar tidak berulang tiap 2 detik). */
     private final Set<String> sudahDiperingatkan = new HashSet<>();
-
-    /** Untuk menghitung waktu berjalan tanpa kehilangan pecahan detik. */
-    private long waktuCekTerakhir = System.nanoTime();
-    private long sisaNanos = 0;
 
     public AntreanMonitorThread(PasienDAO pasienDAO,
                                 Consumer<String> onPeringatan,
@@ -89,60 +78,44 @@ public class AntreanMonitorThread extends Thread {
     /** Satu siklus pemeriksaan antrean. */
     private void periksaAntrean() throws SQLException {
         List<Pasien> daftar = pasienDAO.getAllPasien();
-        int detikBerlalu = hitungDetikBerlalu();
         boolean adaPerubahan = false;
         Set<String> idSedangIzin = new HashSet<>();
+        LocalTime sekarang = LocalTime.now();
 
         for (Pasien p : daftar) {
             String id = p.getIdAntrean();
 
             if (!"PULANG SEBENTAR".equals(p.getStatus())) {
-                sisaDetikPerPasien.remove(id);
                 sudahDiperingatkan.remove(id);
                 continue;
             }
 
             idSedangIzin.add(id);
 
-            // Pertama kali terlihat: mulai dari sisa menit yang tersimpan di database.
-            if (!sisaDetikPerPasien.containsKey(id)) {
-                sisaDetikPerPasien.put(id, p.getSisaWaktuDetik());
-                continue;
-            }
-
-            // Simpan nilai lama (dari database) sebelum model diubah.
+            int sisaDetik = hitungSisaIzinDetik(p, sekarang);
+            int sisaMenitBaru = (int) Math.ceil(Math.max(0, sisaDetik) / 60.0);
             int sisaMenitLama = p.getSisaWaktuDetik() / 60;
 
-            int sisaDetik = Math.max(0, sisaDetikPerPasien.get(id) - detikBerlalu);
-            sisaDetikPerPasien.put(id, sisaDetik);
-            p.setSisaWaktuDetik(sisaDetik);
-
             if (sisaDetik <= 0) {
-                // Waktu toleransi habis -> otomatis TERLEWAT.
-                pasienDAO.updateEstimasi(id, p.getEstimasiJamPanggil(), 0);
-                pasienDAO.updateStatusPasien(id, "TERLEWAT", p.getPenaltiNomor(), p.getWaktuIzinMulai());
-                sisaDetikPerPasien.remove(id);
-                sudahDiperingatkan.remove(id);
+                // Toleransi habis -> otomatis TERLEWAT, sisa waktu 0.
+                pasienDAO.updateStatusPasien(id, "TERLEWAT", p.getPenaltiNomor(), p.getWaktuIzinMulai(), 0);
                 onPeringatan.accept(p.getNama() + " (" + p.getNomorAntrean()
                         + ") melewati batas toleransi dan otomatis ditandai TERLEWAT.");
+                sudahDiperingatkan.remove(id);
                 adaPerubahan = true;
                 continue;
             }
 
-            // Tampilkan dalam menit, dibulatkan ke atas supaya baru turun tiap 60 detik.
-            int sisaMenitBaru = (int) Math.ceil(sisaDetik / 60.0);
             if (sisaMenitBaru != sisaMenitLama) {
                 pasienDAO.updateEstimasi(id, p.getEstimasiJamPanggil(), sisaMenitBaru);
                 adaPerubahan = true;
             }
 
-            if (sisaDetik <= AMBANG_PERINGATAN_MENIT * 60 && sudahDiperingatkan.add(id)) {
+            if (sisaMenitBaru <= AMBANG_PERINGATAN_MENIT && sudahDiperingatkan.add(id)) {
                 onPeringatan.accept(p.buatPesanPeringatan(sisaMenitBaru, p.getDokterJamSelesai()));
             }
         }
 
-        // Bersihkan data pasien yang sudah dihapus dari database.
-        sisaDetikPerPasien.keySet().retainAll(idSedangIzin);
         sudahDiperingatkan.retainAll(idSedangIzin);
 
         if (adaPerubahan) {
@@ -150,17 +123,23 @@ public class AntreanMonitorThread extends Thread {
         }
     }
 
-    /**
-     * Menghitung detik yang benar-benar berlalu sejak siklus sebelumnya,
-     * menyimpan sisa pecahan nanodetik agar hitung mundur tidak melambat.
-     */
-    private int hitungDetikBerlalu() {
-        long sekarang = System.nanoTime();
-        long selisih = sekarang - waktuCekTerakhir + sisaNanos;
-        waktuCekTerakhir = sekarang;
-        long detik = selisih / 1_000_000_000L;
-        sisaNanos = selisih % 1_000_000_000L;
-        return (int) Math.max(0, detik);
+    /** Sisa detik toleransi pasien PULANG SEBENTAR berdasarkan waktu izin. */
+    private int hitungSisaIzinDetik(Pasien p, LocalTime sekarang) {
+        String mulaiStr = p.getWaktuIzinMulai();
+        if (mulaiStr == null) {
+            return p.getBatasToleransiMenit() * 60;
+        }
+        try {
+            LocalTime mulai = LocalTime.parse(mulaiStr);
+            long berlalu = Duration.between(mulai, sekarang).getSeconds();
+            if (berlalu < 0) {
+                // Melewati tengah malam: anggap belum berjalan.
+                berlalu = 0;
+            }
+            return (int) (p.getBatasToleransiMenit() * 60L - berlalu);
+        } catch (Exception e) {
+            return p.getBatasToleransiMenit() * 60;
+        }
     }
 
     /** Tidur selama ms. Mengembalikan false bila thread dihentikan. */
