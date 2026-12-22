@@ -217,19 +217,18 @@ public class HalamanDaftar extends JPanel {
             String id = buatKode(semua, "P");
             String waktuDaftar = LocalTime.now().format(formatJam);
             Pasien baru;
-            // toleransi 2 menit, durasi 2 menit/pasien, penalti terlambat 2 nomor
+            // toleransi 2 menit, durasi 2 menit/pasien
             int toleransi = 2;
             int durasi = 2;
-            int penaltiTetap = 2;
             if (jenis.equals("Pasien BPJS")) {
                 baru = new PasienBPJS(id, nama, nik, buatKode(semua, "BPJS"), waktuDaftar, "MENUNGGU",
-                        waktuDaftar, 0, 0, null, toleransi, durasi, penaltiTetap, dokter, jamMulai, jamSelesai);
+                        waktuDaftar, 0, false, null, toleransi, durasi, dokter, jamMulai, jamSelesai);
             } else if (jenis.equals("Pasien Prioritas")) {
                 baru = new PasienPrioritas(id, nama, nik, buatKode(semua, "PRIO"), waktuDaftar, "MENUNGGU",
-                        waktuDaftar, 0, 0, null, toleransi, durasi, penaltiTetap, dokter, jamMulai, jamSelesai);
+                        waktuDaftar, 0, false, null, toleransi, durasi, dokter, jamMulai, jamSelesai);
             } else {
                 baru = new PasienReguler(id, nama, nik, buatKode(semua, "REG"), waktuDaftar, "MENUNGGU",
-                        waktuDaftar, 0, 0, null, toleransi, durasi, penaltiTetap, dokter, jamMulai, jamSelesai);
+                        waktuDaftar, 0, false, null, toleransi, durasi, dokter, jamMulai, jamSelesai);
             }
 
             PerhitunganAntrean.hitungEstimasi(baru, semua);

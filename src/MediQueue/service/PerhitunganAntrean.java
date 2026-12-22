@@ -14,12 +14,11 @@ import MediQueue.model.PasienPrioritas;
  * Pusat aturan urutan antrean dan estimasi waktu panggil.
  *
  * Aturan urutan (satu sumber untuk panggilBerikutnya dan hitungEstimasi):
- * 1. Pasien Prioritas didahulukan dari Reguler/BPJS.
- * 2. Aging: pasien non-prioritas yang sudah menunggu >= 5 menit naik setara
+ * 1. Pasien dengan penalti selalu diletakkan paling belakang.
+ * 2. Pasien Prioritas didahulukan dari Reguler/BPJS.
+ * 3. Aging: pasien non-prioritas yang sudah menunggu >= 5 menit naik setara
  *    prioritas, supaya pasien biasa tidak tertahan terus.
- * 3. Di dalam tingkat yang sama, urut berdasarkan waktu daftar lalu id.
- * 4. Penalti menggeser posisi ke belakang sejumlah penalti
- *    (posisi efektif = urutan alami + penalti).
+ * 4. Di dalam tingkat yang sama, urut berdasarkan waktu daftar lalu id.
  */
 public class PerhitunganAntrean {
 
@@ -71,19 +70,23 @@ public class PerhitunganAntrean {
         }
 
         urut.sort((a, b) -> {
-            int ia = alami.indexOf(a);
-            int ib = alami.indexOf(b);
-            int ta = tingkatEfektif(a, sekarang);
-            int tb = tingkatEfektif(b, sekarang);
-            if (ta != tb) {
-                return Integer.compare(ta, tb);
+            boolean pa = a.isKenaPenalti();
+            boolean pb = b.isKenaPenalti();
+            if (pa != pb) {
+                return pa ? 1 : -1; // pasien berpenalti selalu paling belakang
             }
-            int ea = ia + Math.max(0, a.getPenaltiNomor());
-            int eb = ib + Math.max(0, b.getPenaltiNomor());
-            if (ea != eb) {
-                return Integer.compare(ea, eb);
+            if (!pa) {
+                int ta = tingkatEfektif(a, sekarang);
+                int tb = tingkatEfektif(b, sekarang);
+                if (ta != tb) {
+                    return Integer.compare(ta, tb);
+                }
             }
-            return a.getWaktuDaftar().compareTo(b.getWaktuDaftar());
+            int banding = a.getWaktuDaftar().compareTo(b.getWaktuDaftar());
+            if (banding != 0) {
+                return banding;
+            }
+            return a.getIdAntrean().compareTo(b.getIdAntrean());
         });
         return urut;
     }
@@ -110,10 +113,17 @@ public class PerhitunganAntrean {
             return null;
         }
         kandidat.sort((a, b) -> {
-            int ta = tingkatEfektif(a, sekarang);
-            int tb = tingkatEfektif(b, sekarang);
-            if (ta != tb) {
-                return Integer.compare(ta, tb);
+            boolean pa = a.isKenaPenalti();
+            boolean pb = b.isKenaPenalti();
+            if (pa != pb) {
+                return pa ? 1 : -1;
+            }
+            if (!pa) {
+                int ta = tingkatEfektif(a, sekarang);
+                int tb = tingkatEfektif(b, sekarang);
+                if (ta != tb) {
+                    return Integer.compare(ta, tb);
+                }
             }
             int banding = a.getWaktuDaftar().compareTo(b.getWaktuDaftar());
             if (banding != 0) {

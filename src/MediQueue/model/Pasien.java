@@ -13,20 +13,19 @@ public abstract class Pasien implements AturanAntrean, NotifikasiPasien {
     private String status; // "DIPANGGIL", "MENUNGGU", "PULANG SEBENTAR", "TERLEWAT"
     private String estimasiJamPanggil;
     private int sisaWaktuDetik;
-    private int penaltiNomor;
+    private boolean kenaPenalti;
     private String waktuIzinMulai;
     private int batasToleransiMenit;
     private int durasiMenitPerPasien;
-    private int penaltiTetapTerlambat;
     private String dokterNama;
     private String dokterJamMulai;
     private String dokterJamSelesai;
 
     public Pasien(String idAntrean, String nama, String nik, String nomorAntrean,
                   String jenisPasien, String waktuDaftar, String status,
-                  String estimasiJamPanggil, int sisaWaktuDetik, int penaltiNomor,
+                  String estimasiJamPanggil, int sisaWaktuDetik, boolean kenaPenalti,
                   String waktuIzinMulai, int batasToleransiMenit,
-                  int durasiMenitPerPasien, int penaltiTetapTerlambat,
+                  int durasiMenitPerPasien,
                   String dokterNama, String dokterJamMulai, String dokterJamSelesai) {
         this.idAntrean = idAntrean;
         this.nama = nama;
@@ -37,11 +36,10 @@ public abstract class Pasien implements AturanAntrean, NotifikasiPasien {
         this.status = status;
         this.estimasiJamPanggil = estimasiJamPanggil;
         this.sisaWaktuDetik = sisaWaktuDetik;
-        this.penaltiNomor = penaltiNomor;
+        this.kenaPenalti = kenaPenalti;
         this.waktuIzinMulai = waktuIzinMulai;
         this.batasToleransiMenit = batasToleransiMenit;
         this.durasiMenitPerPasien = durasiMenitPerPasien;
-        this.penaltiTetapTerlambat = penaltiTetapTerlambat;
         this.dokterNama = dokterNama;
         this.dokterJamMulai = dokterJamMulai;
         this.dokterJamSelesai = dokterJamSelesai;
@@ -75,8 +73,8 @@ public abstract class Pasien implements AturanAntrean, NotifikasiPasien {
     public int getSisaWaktuDetik() { return sisaWaktuDetik; }
     public void setSisaWaktuDetik(int sisaWaktuDetik) { this.sisaWaktuDetik = sisaWaktuDetik; }
 
-    public int getPenaltiNomor() { return penaltiNomor; }
-    public void setPenaltiNomor(int penaltiNomor) { this.penaltiNomor = penaltiNomor; }
+    public boolean isKenaPenalti() { return kenaPenalti; }
+    public void setKenaPenalti(boolean kenaPenalti) { this.kenaPenalti = kenaPenalti; }
 
     public String getWaktuIzinMulai() { return waktuIzinMulai; }
     public void setWaktuIzinMulai(String waktuIzinMulai) { this.waktuIzinMulai = waktuIzinMulai; }
@@ -86,9 +84,6 @@ public abstract class Pasien implements AturanAntrean, NotifikasiPasien {
 
     public int getDurasiMenitPerPasien() { return durasiMenitPerPasien; }
     public void setDurasiMenitPerPasien(int durasiMenitPerPasien) { this.durasiMenitPerPasien = durasiMenitPerPasien; }
-
-    public int getPenaltiTetapTerlambat() { return penaltiTetapTerlambat; }
-    public void setPenaltiTetapTerlambat(int penaltiTetapTerlambat) { this.penaltiTetapTerlambat = penaltiTetapTerlambat; }
 
     public String getDokterNama() { return dokterNama; }
     public void setDokterNama(String dokterNama) { this.dokterNama = dokterNama; }

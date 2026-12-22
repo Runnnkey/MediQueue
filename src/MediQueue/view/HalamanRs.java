@@ -113,7 +113,7 @@ public class HalamanRs extends JPanel {
         scrollTabel.setBorder(BorderFactory.createLineBorder(Theme.BIRU, 1));
 
         // lebar kolom tabel
-        int[] lebar = {45, 80, 105, 125, 95, 115, 105, 95, 85, 55, 115, 60};
+        int[] lebar = {36, 76, 103, 118, 91, 115, 100, 114, 90, 46, 107, 52};
         for (int i = 0; i < lebar.length; i++) {
             tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
@@ -213,7 +213,7 @@ public class HalamanRs extends JPanel {
                         p.getEstimasiJamPanggil(),
                         teksSisaTunggu(p),
                         teksSisaIzin(p),
-                        p.getPenaltiNomor(),
+                        p.isKenaPenalti() ? "Ya" : "Tidak",
                         p.getDokterNama(),
                         p.getDokterJamSelesai()
                     });
@@ -272,7 +272,7 @@ public class HalamanRs extends JPanel {
         boolean ada = p != null;
         String status = ada ? p.getStatus() : "";
         tombolPulang.setEnabled(ada && status.equals("MENUNGGU"));
-        tombolKembali.setEnabled(ada && status.equals("PULANG SEBENTAR"));
+        tombolKembali.setEnabled(ada && (status.equals("PULANG SEBENTAR") || status.equals("TERLEWAT")));
         tombolSelesai.setEnabled(ada && status.equals("DIPANGGIL"));
         tombolTerlewat.setEnabled(ada && status.equals("DIPANGGIL"));
         tombolHapus.setEnabled(ada);
@@ -320,7 +320,7 @@ public class HalamanRs extends JPanel {
             String izinMulai = LocalTime.now().format(formatJam);
             // sisa_menit saat PULANG SEBENTAR = sisa toleransi izin (bukan estimasi antrean).
             frame.getPasienDAO().updateStatusPasien(p.getIdAntrean(), "PULANG SEBENTAR",
-                    p.getPenaltiNomor(), izinMulai, p.getBatasToleransiMenit());
+                    p.isKenaPenalti(), izinMulai, p.getBatasToleransiMenit());
             tampilkanNotifikasi(p.getNama() + " pulang sebentar sejak " + izinMulai
                     + " (toleransi " + p.getBatasToleransiMenit() + " menit).");
             muatDataTabel();
@@ -329,31 +329,23 @@ public class HalamanRs extends JPanel {
         }
     }
 
-    // UPDATE: pasien kembali, kena penalti kalau melewati batas toleransi
+    // UPDATE: pasien kembali ke antrean (dari PULANG SEBENTAR atau TERLEWAT)
     private void sudahKembali() {
         Pasien p = pasienTerpilih();
         if (p == null) {
             return;
         }
-        if (!p.getStatus().equals("PULANG SEBENTAR")) {
-            tampilkanPesan("Hanya pasien berstatus PULANG SEBENTAR yang bisa kembali.");
+        boolean dariTerlewat = p.getStatus().equals("TERLEWAT");
+        if (!p.getStatus().equals("PULANG SEBENTAR") && !dariTerlewat) {
+            tampilkanPesan("Hanya pasien berstatus PULANG SEBENTAR atau TERLEWAT yang bisa kembali.");
             return;
         }
         try {
-            int menitIzin = 0;
-            if (p.getWaktuIzinMulai() != null) {
-                try {
-                    LocalTime mulai = LocalTime.parse(p.getWaktuIzinMulai());
-                    menitIzin = (int) Math.max(0, Duration.between(mulai, LocalTime.now()).toMinutes());
-                } catch (Exception e) {
-                    menitIzin = 0;
-                }
-            }
-            int menitTerlambat = Math.max(0, menitIzin - p.getBatasToleransiMenit());
-            int penaltiBaru = p.hitungPenaltiAntreUlang(menitTerlambat);
+            boolean penaltiBaru = dariTerlewat || p.isKenaPenalti();
 
             p.setStatus("MENUNGGU");
-            p.setPenaltiNomor(penaltiBaru);
+            p.setWaktuIzinMulai(null);
+            p.setKenaPenalti(penaltiBaru);
             PerhitunganAntrean.hitungEstimasi(p, daftarPasien);
 
             frame.getPasienDAO().updateStatusPasien(p.getIdAntrean(), "MENUNGGU",
@@ -362,11 +354,11 @@ public class HalamanRs extends JPanel {
                     p.getSisaWaktuDetik() / 60);
             perbaruiEstimasiDokter(p.getDokterNama());
 
-            if (menitTerlambat > 0) {
-                tampilkanNotifikasi(p.getNama() + " terlambat " + menitTerlambat
-                        + " menit, penalti menjadi " + penaltiBaru + " nomor.");
+            if (dariTerlewat) {
+                tampilkanNotifikasi(p.getNama() + " diantrekan ulang dengan penalti "
+                        + "(ditempatkan di antrean terakhir).");
             } else {
-                tampilkanNotifikasi(p.getNama() + " kembali tepat waktu, tanpa penalti.");
+                tampilkanNotifikasi(p.getNama() + " kembali ke antrean.");
             }
             muatDataTabel();
         } catch (SQLException e) {
@@ -391,7 +383,7 @@ public class HalamanRs extends JPanel {
         try {
             // Saat dipanggil: sisa tunggu = 0, estimasi jam panggil = jam pemanggilan aktual.
             frame.getPasienDAO().updateStatusPasien(berikut.getIdAntrean(), "DIPANGGIL",
-                    berikut.getPenaltiNomor(), null, 0);
+                    berikut.isKenaPenalti(), null, 0);
             frame.getPasienDAO().updateEstimasi(berikut.getIdAntrean(),
                     LocalTime.now().format(formatJam), 0);
             perbaruiEstimasiDokter(berikut.getDokterNama());
@@ -427,7 +419,7 @@ public class HalamanRs extends JPanel {
         }
         try {
             frame.getPasienDAO().updateStatusPasien(p.getIdAntrean(), statusBaru,
-                    p.getPenaltiNomor(), null, 0);
+                    p.isKenaPenalti(), null, 0);
             perbaruiEstimasiDokter(p.getDokterNama());
             tampilkanNotifikasi(p.getNama() + " ditandai " + statusBaru + ".");
             muatDataTabel();

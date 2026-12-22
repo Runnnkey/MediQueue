@@ -98,7 +98,8 @@ public class AntreanMonitorThread extends Thread {
 
             if (sisaDetik <= 0) {
                 // Toleransi habis -> otomatis TERLEWAT, sisa waktu 0.
-                pasienDAO.updateStatusPasien(id, "TERLEWAT", p.getPenaltiNomor(), p.getWaktuIzinMulai(), 0);
+                // Pasien tetap bisa dikembalikan lewat tombol "Sudah Kembali" dengan penalti.
+                pasienDAO.updateStatusPasien(id, "TERLEWAT", p.isKenaPenalti(), p.getWaktuIzinMulai(), 0);
                 onPeringatan.accept(p.getNama() + " (" + p.getNomorAntrean()
                         + ") melewati batas toleransi dan otomatis ditandai TERLEWAT.");
                 sudahDiperingatkan.remove(id);
