@@ -12,6 +12,7 @@ public class PasienReguler extends Pasien {
               dokterNama, dokterJamMulai, dokterJamSelesai);
     }
 
+    @Override
     public int hitungEstimasiMenit(int jumlahPasienDiDepan) {
         int posisiEfektif = Math.max(0, jumlahPasienDiDepan);
         int durasiEfektif = Math.max(1, getDurasiMenitPerPasien());

@@ -12,10 +12,9 @@ public class PasienPrioritas extends Pasien {
               dokterNama, dokterJamMulai, dokterJamSelesai);
     }
 
+    @Override
     public int hitungEstimasiMenit(int jumlahPasienDiDepan) {
-        int posisiEfektif = Math.max(0, jumlahPasienDiDepan);
-        int durasiEfektif = Math.max(1, getDurasiMenitPerPasien());
-        return posisiEfektif * durasiEfektif;
+                return 0; // Pasien prioritas tidak perlu menunggu, jadi estimasi menitnya selalu 0
     }
 
     @Override

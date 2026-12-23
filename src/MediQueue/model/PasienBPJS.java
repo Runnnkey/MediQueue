@@ -12,10 +12,11 @@ public class PasienBPJS extends Pasien {
               dokterNama, dokterJamMulai, dokterJamSelesai);
     }
 
+    @Override
     public int hitungEstimasiMenit(int jumlahPasienDiDepan) {
         int posisiEfektif = Math.max(0, jumlahPasienDiDepan);
         int durasiEfektif = Math.max(1, getDurasiMenitPerPasien());
-        return posisiEfektif * durasiEfektif;
+        return (posisiEfektif * durasiEfektif) + 5; // Tambahkan 5 menit tambahan untuk pasien BPJS
     }
 
     @Override
